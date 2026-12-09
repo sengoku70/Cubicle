@@ -1,6 +1,12 @@
 import React, { useRef, useState } from "react";
 import "./Cube.css";
 
+const getCapTransform = (axis, d) => {
+  if (axis === "Y") return `translateY(calc(${d} * var(--cu))) rotateX(90deg)`;
+  if (axis === "X") return `translateX(calc(${d} * var(--cu))) rotateY(90deg)`;
+  return `translateZ(calc(${d} * var(--cu)))`;
+};
+
 export default function Cube({
   top,
   bottom,
@@ -8,7 +14,10 @@ export default function Cube({
   right,
   front,
   back,
-  moveFunctions
+  moveFunctions,
+  nextStep,
+  activeTurn,
+  onTurnComplete
 }) {
   const containerRef = useRef(null);
   const dragging = useRef(false);
@@ -103,39 +112,71 @@ export default function Cube({
   };
 
   const posStyles = {
-    left: { top: '50%', left: '16px', '--base-transform': 'translate(-50%, -50%)' },
-    right: { top: '50%', left: 'calc(100% - 16px)', '--base-transform': 'translate(-50%, -50%)' },
-    top: { top: '16px', left: '50%', '--base-transform': 'translate(-50%, -50%)' },
-    bottom: { top: 'calc(100% - 16px)', left: '50%', '--base-transform': 'translate(-50%, -50%)' },
+    left: { top: '50%', left: 'calc(16 * var(--cu))', '--base-transform': 'translate(-50%, -50%)' },
+    right: { top: '50%', left: 'calc(100% - 16 * var(--cu))', '--base-transform': 'translate(-50%, -50%)' },
+    top: { top: 'calc(16 * var(--cu))', left: '50%', '--base-transform': 'translate(-50%, -50%)' },
+    bottom: { top: 'calc(100% - 16 * var(--cu))', left: '50%', '--base-transform': 'translate(-50%, -50%)' },
     center: { top: '50%', left: '50%', '--base-transform': 'translate(-50%, -50%)' }
   };
 
   const renderFace = (faceName) => {
+    const hiddenSet = activeTurn?.mask?.[faceName];
     return faces[faceName].map((cell, i) => {
-      const btns = moveFunctions ? getButtonConfig(faceName, i) : [];
+      const isHidden = hiddenSet ? hiddenSet.includes(i) : false;
+      const btns = !isHidden && moveFunctions ? getButtonConfig(faceName, i) : [];
       return (
         <div
           key={i}
-          className="cubie"
+          className={`cubie ${isHidden ? "cubie--hidden" : ""}`}
           style={{ background: colorMap[cell], position: 'relative' }}
         >
-          {btns.map((btn, idx) => (
-            <button
-              key={idx}
-              className="cubie-btn"
-              style={posStyles[btn.pos]}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (moveFunctions[btn.a]) moveFunctions[btn.a]();
-              }}
-            >
-              {btn.l}
-            </button>
-          ))}
+          {btns.map((btn, idx) => {
+            const isNext = nextStep?.button === btn.a;
+            return (
+              <button
+                key={idx}
+                className={`cubie-btn ${isNext ? "cubie-btn--next" : ""}`}
+                style={posStyles[btn.pos]}
+                title={isNext ? `Next step: ${nextStep.notation}` : undefined}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (moveFunctions[btn.a]) moveFunctions[btn.a]();
+                }}
+              >
+                {isNext ? (
+                  <>
+                    <span style={{ fontSize: "calc(7 * var(--cu))", fontWeight: 900, letterSpacing: "0.02em" }}>NEXT</span>
+                    <span style={{ fontSize: "calc(11 * var(--cu))", fontWeight: 900 }}>{nextStep.notation}</span>
+                  </>
+                ) : (
+                  btn.l
+                )}
+              </button>
+            );
+          })}
         </div>
       );
     });
+  };
+
+  const renderSliceFace = (faceName) => {
+    const activeIndices = activeTurn?.mask?.[faceName];
+    if (!activeIndices) return null;
+    return (
+      <div key={faceName} className={`face ${faceName} face--slice`}>
+        {faces[faceName].map((cell, i) => {
+          const isInSlice = activeIndices.includes(i);
+          return (
+            <div
+              key={i}
+              className={`cubie ${isInSlice ? "" : "cubie--hidden"}`}
+              style={isInSlice ? { background: colorMap[cell] } : undefined}
+            />
+          );
+        })}
+      </div>
+    );
   };
 
   return (
@@ -154,12 +195,47 @@ export default function Cube({
             transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`
           }}
         >
+          {/* Static cube faces (moving slice cells hide during activeTurn) */}
           <div className="face front">{renderFace("front")}</div>
           <div className="face back">{renderFace("back")}</div>
           <div className="face right">{renderFace("right")}</div>
           <div className="face left">{renderFace("left")}</div>
           <div className="face up">{renderFace("up")}</div>
           <div className="face down">{renderFace("down")}</div>
+
+          {/* Inner cut cap(s) on the remaining static cube body */}
+          {activeTurn &&
+            activeTurn.caps.map((d, idx) => (
+              <div
+                key={`body-cap-${idx}`}
+                className="slice-cap"
+                style={{ transform: getCapTransform(activeTurn.axis, d) }}
+              />
+            ))}
+
+          {/* Transient 3D slice that appears only during rotation, then unmounts */}
+          {activeTurn && (
+            <div
+              key={activeTurn.id}
+              className="slice-pivot"
+              style={{
+                "--ax": activeTurn.axis === "X" ? 1 : 0,
+                "--ay": activeTurn.axis === "Y" ? 1 : 0,
+                "--az": activeTurn.axis === "Z" ? 1 : 0,
+                "--turn-deg": `${activeTurn.deg}deg`,
+              }}
+              onAnimationEnd={() => onTurnComplete?.(activeTurn.id)}
+            >
+              {activeTurn.caps.map((d, idx) => (
+                <div
+                  key={`slice-cap-${idx}`}
+                  className="slice-cap"
+                  style={{ transform: getCapTransform(activeTurn.axis, d) }}
+                />
+              ))}
+              {["front", "back", "right", "left", "up", "down"].map(renderSliceFace)}
+            </div>
+          )}
         </div>
       </div>
 

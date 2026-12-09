@@ -1,7 +1,18 @@
+.cube-page {
+  --cu: min(calc(100cqw / 640), calc(100cqh / 740));
+  position: relative;
+  width: calc(640 * var(--cu));
+  height: calc(740 * var(--cu));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .cube-viewport {
-  width: 520px;
-  height: 520px;
-  perspective: 1200px;
+  width: calc(640 * var(--cu));
+  height: calc(640 * var(--cu));
+  perspective: calc(1400 * var(--cu));
   display: flex;
   justify-content: center;
   align-items: center;
@@ -10,8 +21,8 @@
 
 /* THIS is the actual cube */
 .cube-scene {
-  width: 420px;
-  height: 420px;
+  width: calc(420 * var(--cu));
+  height: calc(420 * var(--cu));
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -24,117 +35,186 @@
 /* Faces */
 .face {
   position: absolute;
-  width: 420px;
-  height: 420px;
+  width: calc(420 * var(--cu));
+  height: calc(420 * var(--cu));
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 2px;
+  gap: calc(4 * var(--cu));
+  padding: calc(4 * var(--cu));
+  background: transparent;
   text-align: center;
   color: black;
-  font-size: 24px;
+  font-size: calc(24 * var(--cu));
   font-weight: 700;
   backface-visibility: hidden;
+}
 
+.face--slice {
+  pointer-events: none;
+}
+
+/* Temporary 3D slice pivot positioned at cube center during rotation */
+.slice-pivot {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  pointer-events: none;
+  animation: sliceTurn 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sliceTurn {
+  from {
+    transform: rotate3d(var(--ax), var(--ay), var(--az), 0deg);
+  }
+  to {
+    transform: rotate3d(var(--ax), var(--ay), var(--az), var(--turn-deg));
+  }
+}
+
+.slice-cap {
+  position: absolute;
+  top: calc(4 * var(--cu));
+  left: calc(4 * var(--cu));
+  width: calc(412 * var(--cu));
+  height: calc(412 * var(--cu));
+  background: #0a0e18;
+  border-radius: calc(10 * var(--cu));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
 }
 
 /* Correct cube depth = half of face size */
 .face.front {
-  transform: rotateY(0deg) translateZ(210px);
+  transform: rotateY(0deg) translateZ(calc(210 * var(--cu)));
 }
 
 .face.back {
-  transform: rotateY(180deg) translateZ(210px);
+  transform: rotateY(180deg) translateZ(calc(210 * var(--cu)));
 }
 
 .face.right {
-  transform: rotateY(90deg) translateZ(210px);
+  transform: rotateY(90deg) translateZ(calc(210 * var(--cu)));
 }
 
 .face.left {
-  transform: rotateY(-90deg) translateZ(210px);
+  transform: rotateY(-90deg) translateZ(calc(210 * var(--cu)));
 }
 
 .face.up {
-  transform: rotateX(90deg) translateZ(210px);
+  transform: rotateX(90deg) translateZ(calc(210 * var(--cu)));
 }
 
 .face.down {
-  transform: rotateX(-90deg) translateZ(210px);
+  transform: rotateX(-90deg) translateZ(calc(210 * var(--cu)));
 }
 
 .cubie {
-  border-radius: 4px;
+  border-radius: calc(9 * var(--cu));
+  outline: calc(3 * var(--cu)) solid #0a0e18;
   box-shadow:
-    inset 3px 3px 2px rgb(238, 238, 238, 0.6),
-    0 1px 1px rgb(0, 0, 0);
+    inset calc(2 * var(--cu)) calc(2 * var(--cu)) calc(4 * var(--cu)) rgba(255, 255, 255, 0.45),
+    inset calc(-2 * var(--cu)) calc(-2 * var(--cu)) calc(4 * var(--cu)) rgba(0, 0, 0, 0.28),
+    0 calc(2 * var(--cu)) calc(4 * var(--cu)) rgba(0, 0, 0, 0.65);
+}
+
+.cubie--hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .cubie-btn {
   position: absolute;
-  width: 36px;
-  height: 36px;
+  width: calc(34 * var(--cu));
+  height: calc(34 * var(--cu));
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(9, 13, 22, 0.58);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: calc(15 * var(--cu));
   font-weight: 900;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  transition: all 0.2s ease;
-  backdrop-filter: blur(2px);
+  opacity: 0.86;
+  transition: all 0.18s ease;
+  backdrop-filter: blur(4px);
 }
 
 .cubie-btn:hover {
-  background: rgba(96, 165, 250, 0.9);
-  /* blue-400 */
-  transform: translate(-50%, -50%) scale(1.1);
+  opacity: 1;
+  background: rgba(56, 189, 248, 0.92);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #04131d;
+  transform: translate(-50%, -50%) scale(1.12);
 }
 
-.cube-page {
-  position: relative;
-  width: 520px;
-  height: 520px;
+.cubie-btn--next {
+  opacity: 1;
+  background: rgba(52, 211, 153, 0.96);
+  color: #022c22;
+  border: 2px solid #ffffff;
+  z-index: 30;
+  flex-direction: column;
+  line-height: 0.95;
+  animation: nextStepPulse 1.2s ease-in-out infinite;
+}
+
+.cubie-btn--next:hover {
+  background: rgba(110, 231, 183, 1);
+}
+
+@keyframes nextStepPulse {
+  0%, 100% {
+    box-shadow: 0 0 calc(8 * var(--cu)) rgba(52, 211, 153, 0.85);
+  }
+  50% {
+    box-shadow: 0 0 calc(18 * var(--cu)) rgba(167, 243, 208, 1);
+  }
 }
 
 .navigation-panel {
-  position: absolute;
-  bottom: -150px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: row;
-  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(6 * var(--cu));
+  padding: calc(5 * var(--cu));
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 calc(10 * var(--cu)) calc(28 * var(--cu)) rgba(0, 0, 0, 0.45);
   z-index: 50;
+  flex-shrink: 0;
 }
 
 .nav-btn {
-  padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  padding: calc(7 * var(--cu)) calc(14 * var(--cu));
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(226, 232, 240, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 700;
   font-family: inherit;
-  font-size: 14px;
+  font-size: calc(12 * var(--cu));
   transition: all 0.2s ease;
-  backdrop-filter: blur(4px);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: calc(1 * var(--cu));
 }
 
 .nav-btn:hover {
-  background: rgba(168, 85, 247, 0.5);
-  /* purple-500 */
-  border-color: rgba(168, 85, 247, 0.8);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+  background: rgba(139, 92, 246, 0.55);
+  color: #ffffff;
+  border-color: rgba(167, 139, 250, 0.85);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
 }
 
 .nav-btn:active {
