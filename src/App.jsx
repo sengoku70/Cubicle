@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Cubicle from '../components/Cubicle'
+import Qubiq from '../components/Qubiq'
 import './App.css'
 import Testpage from '../components/Testpage'
 import Cubefunc from '../components/Cubefunc'

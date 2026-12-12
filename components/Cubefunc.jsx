@@ -624,13 +624,13 @@ function Cubefunc() {
   ];
 
   return (
-    <div className="h-dvh w-screen cubicle-bg text-white relative overflow-hidden flex flex-col justify-between items-center p-[clamp(0.45rem,1.5vmin,1.25rem)] gap-[clamp(0.4rem,1.2vmin,0.85rem)]">
+    <div className="h-dvh w-screen qubiq-bg text-white relative overflow-hidden flex flex-col justify-between items-center p-[clamp(0.45rem,1.5vmin,1.25rem)] gap-[clamp(0.4rem,1.2vmin,0.85rem)]">
       {/* Top Bar */}
       <div className="z-50 flex flex-wrap items-center justify-between gap-[clamp(0.4rem,1.2vmin,1rem)] w-full max-w-[96vw] shrink-0">
         <div className="flex items-center gap-[clamp(0.5rem,1.4vmin,1.25rem)] bg-white/[0.07] px-[clamp(0.75rem,1.8vmin,1.35rem)] py-[clamp(0.35rem,0.85vmin,0.65rem)] rounded-full backdrop-blur-xl border border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.45)] max-w-full">
           <div className="flex items-center gap-[clamp(0.3rem,0.7vmin,0.5rem)] pr-[clamp(0.25rem,0.6vmin,0.5rem)]">
             <span className="w-[clamp(0.45rem,1vmin,0.6rem)] h-[clamp(0.45rem,1vmin,0.6rem)] rounded-sm bg-gradient-to-tr from-violet-500 to-cyan-400 shadow-[0_0_10px_rgba(139,92,246,0.8)] rotate-12" />
-            <span className="cubeheadline font-bold tracking-widest text-[clamp(0.75rem,1.6vmin,1rem)] text-white">CUBICLE</span>
+            <span className="cubeheadline font-bold tracking-widest text-[clamp(0.75rem,1.6vmin,1rem)] text-white">QUBIQ</span>
           </div>
           <div className="h-[clamp(1.2rem,2.4vmin,1.75rem)] w-[1px] bg-white/15" />
           <div className="text-center min-w-[clamp(2.3rem,5.5vmin,4rem)]">
