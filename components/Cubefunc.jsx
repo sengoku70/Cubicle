@@ -277,6 +277,8 @@ function Cubefunc() {
   const [isPlaying, setIsPlaying] = useState(() => introSetup.moves.length > 0 && introSetup.moves[0].button !== "solved");
   const [isIntroDropping, setIsIntroDropping] = useState(() => introSetup.moves.length > 0 && introSetup.moves[0].button !== "solved");
   const [speed, setSpeed] = useState(2);
+  const [hoveredFace, setHoveredFace] = useState(null);
+  const [hoveredMove, setHoveredMove] = useState(null);
   const cubeStateRef = useRef(cubeState);
   const solutionMovesRef = useRef(solutionMoves);
   const activeTabRef = useRef(activeTab);
@@ -478,6 +480,7 @@ function Cubefunc() {
   };
 
   const startTurn = (name, recordMove = true) => {
+    setHoveredMove(null);
     if (activeTabRef.current === "cube") {
       cubeControlRef.current?.focusMove(name);
     }
@@ -603,12 +606,12 @@ function Cubefunc() {
   };
 
   const faceLabels = [
-    { text: "T", left: 356, top: 165 },
-    { text: "F", left: 210, top: 480 },
-    { text: "R", left: 510, top: 480 },
-    { text: "Bk", left: 650, top: 160 },
-    { text: "L", left: 70, top: 160 },
-    { text: "Bt", left: 360, top: 690 },
+    { key: "top", text: "T", left: 356, top: 165 },
+    { key: "front", text: "F", left: 210, top: 480 },
+    { key: "right", text: "R", left: 510, top: 480 },
+    { key: "back", text: "Bk", left: 650, top: 160 },
+    { key: "left", text: "L", left: 70, top: 160 },
+    { key: "bottom", text: "Bt", left: 360, top: 690 },
   ];
 
   const faceGrids = [
@@ -653,7 +656,11 @@ function Cubefunc() {
             aria-selected={activeTab === "cube"}
             aria-label="3D Cube View"
             title="3D Cube View"
-            onClick={() => setActiveTab("cube")}
+            onClick={() => {
+              setHoveredFace(null);
+              setHoveredMove(null);
+              setActiveTab("cube");
+            }}
             className={`p-[clamp(0.38rem,0.9vmin,0.6rem)] rounded-full transition-all flex items-center justify-center cursor-pointer ${
               activeTab === "cube"
                 ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/40"
@@ -682,7 +689,11 @@ function Cubefunc() {
             aria-selected={activeTab === "OpenView"}
             aria-label="Open Net View"
             title="Open Net View"
-            onClick={() => setActiveTab("OpenView")}
+            onClick={() => {
+              setHoveredFace(null);
+              setHoveredMove(null);
+              setActiveTab("OpenView");
+            }}
             className={`p-[clamp(0.38rem,0.9vmin,0.6rem)] rounded-full transition-all flex items-center justify-center cursor-pointer ${
               activeTab === "OpenView"
                 ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-600/40"
@@ -731,32 +742,44 @@ function Cubefunc() {
                 height: ru(750),
               }}
             >
-              {faceLabels.map(({ text, left: lx, top: ty }) => (
-                <h1
-                  key={text}
-                  className="bg-white/[0.06] border border-white/10 text-slate-300/60 backdrop-blur-sm absolute text-center font-bold flex items-center justify-center"
-                  style={{
-                    width: ru(56),
-                    height: ru(56),
-                    left: ru(lx + 2),
-                    top: ru(ty + 2),
-                    fontSize: ru(26),
-                    borderRadius: ru(14),
-                    lineHeight: 1,
-                  }}
-                >
-                  {text}
-                </h1>
-              ))}
+              {faceLabels.map(({ key, text, left: lx, top: ty }) => {
+                const isFaceHovered = hoveredFace === key;
+                return (
+                  <h1
+                    key={text}
+                    className={`backdrop-blur-sm absolute text-center font-bold flex items-center justify-center border transition-all duration-150 ${
+                      isFaceHovered
+                        ? "z-30 bg-cyan-400/25 border-cyan-300 text-cyan-100 shadow-[0_0_20px_rgba(34,211,238,0.8)] scale-110"
+                        : "bg-white/[0.06] border-white/10 text-slate-300/60"
+                    }`}
+                    style={{
+                      width: ru(56),
+                      height: ru(56),
+                      left: ru(lx + 2),
+                      top: ru(ty + 2),
+                      fontSize: ru(26),
+                      borderRadius: ru(14),
+                      lineHeight: 1,
+                    }}
+                  >
+                    {text}
+                  </h1>
+                );
+              })}
 
               {/* Color Dots Grids */}
               {faceGrids.map((grid) => {
                 const hiddenIdxs = activeTurn?.mask2D?.[grid.key];
                 const isSpinning = activeTurn?.spin2D?.face === grid.key;
+                const isFaceHovered = hoveredFace === grid.key;
                 return (
                   <div
                     key={grid.key}
-                    className={`absolute z-20 bg-slate-950/75 border border-white/10 shadow-lg ${grid.transformClass}`}
+                    className={`absolute border transition-all duration-150 ${
+                      isFaceHovered
+                        ? "z-30 bg-slate-900/95 border-cyan-300 ring-2 ring-cyan-400/80 shadow-[0_0_26px_rgba(34,211,238,0.85)] scale-110"
+                        : "z-20 bg-slate-950/75 border-white/10 shadow-lg"
+                    } ${grid.transformClass}`}
                     style={{
                       width: ru(76),
                       height: ru(76),
@@ -851,16 +874,22 @@ function Cubefunc() {
                     />
                   </div>
                   {ring.buttons.map((btn) => {
-                    const isNext = nextStep?.button === `a${btn.id}`;
+                    const moveKey = `a${btn.id}`;
+                    const isNext = nextStep?.button === moveKey;
+                    const isMoveHovered = hoveredMove === moveKey;
                     return (
                       <button
                         key={btn.id}
-                        onClick={() => runMove(`a${btn.id}`)}
+                        onClick={() => runMove(moveKey)}
                         title={isNext ? `Next step: ${nextStep.notation}` : `Move ${btn.term}`}
                         className={`absolute rounded-full z-20 flex flex-col items-center justify-center font-bold transition-all cursor-pointer shadow-lg ${
                           isNext
-                            ? "bg-emerald-400 hover:bg-emerald-300 text-emerald-950 ring-2 ring-white shadow-[0_0_18px_rgba(52,211,153,0.95)] animate-pulse z-30"
-                            : `${ring.btnIdleClass} hover:scale-110`
+                            ? `bg-emerald-400 hover:bg-emerald-300 text-emerald-950 ring-2 shadow-[0_0_18px_rgba(52,211,153,0.95)] animate-pulse z-30 ${
+                                isMoveHovered ? "ring-cyan-300 scale-125 shadow-[0_0_24px_rgba(34,211,238,0.95)]" : "ring-white"
+                              }`
+                            : isMoveHovered
+                              ? "z-30 bg-sky-400 text-slate-950 border border-white ring-2 ring-cyan-200/90 shadow-[0_0_22px_rgba(56,189,248,0.95)] scale-125"
+                              : `${ring.btnIdleClass} hover:scale-110`
                         }`}
                         style={{
                           left: ru(btn.left),
@@ -943,12 +972,14 @@ function Cubefunc() {
                 isIntroDropping={isIntroDropping}
                 introDurationMs={introSetup.introDurationMs}
                 onIntroDropEnd={() => setIsIntroDropping(false)}
+                onHoverFace={setHoveredFace}
+                onHoverMove={setHoveredMove}
               />
             </div>
           ) : (
             activeTab === "OpenView" && (
               <div className="relative drop-shadow-[0_0_45px_rgba(139,92,246,0.2)] flex items-center justify-center">
-                <OpenedCubeView top={top} bottom={bottom} left={left} right={right} front={front} back={back} moveFunctions={moveFunctions} nextStep={nextStep} />
+                <OpenedCubeView top={top} bottom={bottom} left={left} right={right} front={front} back={back} moveFunctions={moveFunctions} nextStep={nextStep} onHoverFace={setHoveredFace} onHoverMove={setHoveredMove} />
               </div>
             )
           )}

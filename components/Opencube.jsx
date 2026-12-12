@@ -16,7 +16,7 @@ const ColorDot = ({ color }) => (
 );
 
 // New component for the opened cube view
-function OpenedCubeView({ top, left, right, bottom, front, back, moveFunctions, nextStep }) {
+function OpenedCubeView({ top, left, right, bottom, front, back, moveFunctions, nextStep, onHoverFace, onHoverMove }) {
   const faces = [
     {
       name: "Top", data: top, gridClass: "col-start-2 row-start-1", title: "Top",
@@ -51,6 +51,10 @@ function OpenedCubeView({ top, left, right, bottom, front, back, moveFunctions, 
     >
       <div
         className="grid grid-cols-4 grid-rows-3 relative border border-white/12 bg-white/[0.035] backdrop-blur-xl shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
+        onMouseLeave={() => {
+          onHoverFace?.(null);
+          onHoverMove?.(null);
+        }}
         style={{
           width: "calc(700 * var(--ou))",
           height: "calc(650 * var(--ou))",
@@ -60,8 +64,15 @@ function OpenedCubeView({ top, left, right, bottom, front, back, moveFunctions, 
         }}
       >
 
-        {faces.map((face) => (
-          <div key={face.name} className={`${face.gridClass} flex flex-col items-center justify-center relative group`}>
+        {faces.map((face) => {
+          const faceKey = face.name.toLowerCase();
+          return (
+          <div
+            key={face.name}
+            className={`${face.gridClass} flex flex-col items-center justify-center relative group`}
+            onMouseEnter={() => onHoverFace?.(faceKey)}
+            onMouseLeave={() => onHoverFace?.((prev) => (prev === faceKey ? null : prev))}
+          >
             {/* Control Panel (Title + Buttons) */}
             <div
               className="flex flex-col items-center"
@@ -82,6 +93,8 @@ function OpenedCubeView({ top, left, right, bottom, front, back, moveFunctions, 
                   return (
                     <button
                       key={btn.action}
+                      onMouseEnter={() => onHoverMove?.(btn.action)}
+                      onMouseLeave={() => onHoverMove?.((prev) => (prev === btn.action ? null : prev))}
                       onClick={() => moveFunctions?.[btn.action]?.()}
                       title={isNext ? `Next step: ${nextStep.notation}` : btn.label}
                       className={`rounded-full font-bold flex items-center justify-center transition-all cursor-pointer whitespace-nowrap ${
@@ -118,7 +131,8 @@ function OpenedCubeView({ top, left, right, bottom, front, back, moveFunctions, 
               ))}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

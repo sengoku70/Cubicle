@@ -29,6 +29,15 @@ const TARGET_Y = {
   back: [158, -158],
 };
 
+const FACE_PANELS = [
+  { faceName: "front", key: "front" },
+  { faceName: "back", key: "back" },
+  { faceName: "right", key: "right" },
+  { faceName: "left", key: "left" },
+  { faceName: "up", key: "top" },
+  { faceName: "down", key: "bottom" },
+];
+
 const degToRad = (d) => (d * Math.PI) / 180;
 const nearestAngle = (cur, target) => cur + (((target - cur) % 360 + 540) % 360 - 180);
 
@@ -72,7 +81,9 @@ const Cube = forwardRef(function Cube({
   speed = 2,
   isIntroDropping = false,
   introDurationMs = 4800,
-  onIntroDropEnd
+  onIntroDropEnd,
+  onHoverFace,
+  onHoverMove,
 }, ref) {
   const containerRef = useRef(null);
   const dragging = useRef(false);
@@ -227,6 +238,8 @@ const Cube = forwardRef(function Cube({
                 className={`cubie-btn cubie-btn--${btn.pos} ${miterClass} ${isNext ? "cubie-btn--next" : ""}`}
                 title={isNext ? `Next step: ${nextStep.notation}` : undefined}
                 onPointerDown={(e) => e.stopPropagation()}
+                onMouseEnter={() => onHoverMove?.(btn.a)}
+                onMouseLeave={() => onHoverMove?.((prev) => (prev === btn.a ? null : prev))}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (moveFunctions[btn.a]) moveFunctions[btn.a]();
@@ -287,21 +300,33 @@ const Cube = forwardRef(function Cube({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerLeave={onPointerUp}
+        onPointerLeave={() => {
+          onPointerUp();
+          onHoverFace?.(null);
+          onHoverMove?.(null);
+        }}
       >
         <div
           className={`cube-scene ${smoothRotate ? "cube-scene--smooth" : ""}`}
           style={{
             transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`
           }}
+          onMouseLeave={() => {
+            onHoverFace?.(null);
+            onHoverMove?.(null);
+          }}
         >
           {/* Static cube faces (moving slice cells hide during activeTurn) */}
-          <div className="face front">{renderFace("front")}</div>
-          <div className="face back">{renderFace("back")}</div>
-          <div className="face right">{renderFace("right")}</div>
-          <div className="face left">{renderFace("left")}</div>
-          <div className="face up">{renderFace("up")}</div>
-          <div className="face down">{renderFace("down")}</div>
+          {FACE_PANELS.map(({ faceName, key }) => (
+            <div
+              key={faceName}
+              className={`face ${faceName}`}
+              onMouseEnter={() => onHoverFace?.(key)}
+              onMouseLeave={() => onHoverFace?.((prev) => (prev === key ? null : prev))}
+            >
+              {renderFace(faceName)}
+            </div>
+          ))}
 
           {/* Inner cut cap(s) on the remaining static cube body */}
           {activeTurn &&
