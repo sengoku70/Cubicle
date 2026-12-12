@@ -25,3 +25,54 @@
     radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
   background-size: auto, auto, auto, 24px 24px;
 }
+
+.solver-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.45) transparent;
+}
+
+.solver-step {
+  animation: solverStepShift 180ms ease-out;
+}
+
+@keyframes solverStepShift {
+  from {
+    opacity: 0.65;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ring-rider-pivot {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 35;
+  animation: ringRiderArc var(--slice-ms, 900ms) cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes ringRiderArc {
+  from {
+    transform: rotate(var(--from-deg));
+  }
+  to {
+    transform: rotate(var(--to-deg));
+  }
+}
+
+.face-grid-spin {
+  animation: faceGridSpin var(--slice-ms, 900ms) cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes faceGridSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(var(--grid-spin-deg));
+  }
+}

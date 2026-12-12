@@ -9,6 +9,33 @@
   justify-content: space-between;
 }
 
+.cube-viewport--intro {
+  animation: cubeDropFromTop var(--intro-ms, 4800ms) cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@keyframes cubeDropFromTop {
+  0% {
+    opacity: 0;
+    transform: translateY(-65vh) scale(0.54);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-48vh) scale(0.68);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-20vh) scale(0.88);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(-3vh) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .cube-viewport {
   width: calc(640 * var(--cu));
   height: calc(640 * var(--cu));
@@ -29,7 +56,11 @@
   -ms-user-select: none;
   transform-style: preserve-3d;
   transform-origin: center center;
-  transition: transform 0.12s linear;
+  transition: transform 0.08s linear;
+}
+
+.cube-scene--smooth {
+  transition: transform var(--rotate-ms, 960ms) cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 /* Faces */
@@ -61,7 +92,7 @@
   transform-style: preserve-3d;
   transform-origin: center center;
   pointer-events: none;
-  animation: sliceTurn 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: sliceTurn var(--slice-ms, 900ms) cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 
 @keyframes sliceTurn {
@@ -120,47 +151,108 @@
 }
 
 .cubie--hidden {
-  visibility: hidden;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
   pointer-events: none;
 }
 
 .cubie-btn {
+  --edge-t: calc(26 * var(--cu));
   position: absolute;
-  width: calc(34 * var(--cu));
-  height: calc(34 * var(--cu));
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgba(9, 13, 22, 0.58);
+  background: rgba(9, 13, 22, 0.44);
   color: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: calc(15 * var(--cu));
+  border: none;
+  font-size: calc(14 * var(--cu));
   font-weight: 900;
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: calc(3 * var(--cu));
   cursor: pointer;
-  opacity: 0.86;
-  transition: all 0.18s ease;
-  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: background 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+  backdrop-filter: blur(2px);
 }
 
-.cubie-btn:hover {
+.cubie-btn--top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--edge-t);
+  border-radius: calc(9 * var(--cu)) calc(9 * var(--cu)) 0 0;
+  flex-direction: row;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.cubie-btn--bottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--edge-t);
+  border-radius: 0 0 calc(9 * var(--cu)) calc(9 * var(--cu));
+  flex-direction: row;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.cubie-btn--left {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--edge-t);
+  border-radius: calc(9 * var(--cu)) 0 0 calc(9 * var(--cu));
+  flex-direction: column;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.18);
+}
+
+.cubie-btn--right {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--edge-t);
+  border-radius: 0 calc(9 * var(--cu)) calc(9 * var(--cu)) 0;
+  flex-direction: column;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.18);
+}
+
+/* 45-degree corner miters so adjacent edge buttons meet cleanly without overlap */
+.cubie-btn--corner-tl-top {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--edge-t) 100%);
+}
+.cubie-btn--corner-tl-left {
+  clip-path: polygon(0 0, 100% var(--edge-t), 100% 100%, 0 100%);
+}
+.cubie-btn--corner-tr-top {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--edge-t)) 100%, 0 100%);
+}
+.cubie-btn--corner-tr-right {
+  clip-path: polygon(0 var(--edge-t), 100% 0, 100% 100%, 0 100%);
+}
+.cubie-btn--corner-bl-bottom {
+  clip-path: polygon(var(--edge-t) 0, 100% 0, 100% 100%, 0 100%);
+}
+.cubie-btn--corner-bl-left {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--edge-t)), 0 100%);
+}
+.cubie-btn--corner-br-bottom {
+  clip-path: polygon(0 0, calc(100% - var(--edge-t)) 0, 100% 100%, 0 100%);
+}
+.cubie-btn--corner-br-right {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--edge-t)));
+}
+
+.cubie-btn:hover,
+.cubie-btn:focus-visible {
   opacity: 1;
   background: rgba(56, 189, 248, 0.92);
-  border-color: rgba(255, 255, 255, 0.85);
   color: #04131d;
-  transform: translate(-50%, -50%) scale(1.12);
 }
 
 .cubie-btn--next {
   opacity: 1;
-  background: rgba(52, 211, 153, 0.96);
+  background: rgba(52, 211, 153, 0.94);
   color: #022c22;
-  border: 2px solid #ffffff;
   z-index: 30;
-  flex-direction: column;
   line-height: 0.95;
   animation: nextStepPulse 1.2s ease-in-out infinite;
 }
@@ -171,10 +263,10 @@
 
 @keyframes nextStepPulse {
   0%, 100% {
-    box-shadow: 0 0 calc(8 * var(--cu)) rgba(52, 211, 153, 0.85);
+    box-shadow: inset 0 0 calc(6 * var(--cu)) rgba(255, 255, 255, 0.85);
   }
   50% {
-    box-shadow: 0 0 calc(18 * var(--cu)) rgba(167, 243, 208, 1);
+    box-shadow: inset 0 0 calc(14 * var(--cu)) rgba(255, 255, 255, 1);
   }
 }
 

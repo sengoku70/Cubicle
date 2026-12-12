@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import "./Cube.css";
 
 const getCapTransform = (axis, d) => {
@@ -7,7 +7,58 @@ const getCapTransform = (axis, d) => {
   return `translateZ(calc(${d} * var(--cu)))`;
 };
 
-export default function Cube({
+const MOVE_FACE_MAP = {
+  a1: "down", a4: "down",
+  a3: "up",   a6: "up",
+  a7: "back", a12: "back",
+  a9: "front", a11: "front",
+  a13: "left", a18: "left",
+  a15: "right", a16: "right",
+};
+
+const SLICE_AXIS_MAP = {
+  a2: "Y", a5: "Y",
+  a8: "Z", a10: "Z",
+  a14: "X", a17: "X",
+};
+
+const TARGET_Y = {
+  front: [-22, 22],
+  right: [-68, -112],
+  left: [68, 112],
+  back: [158, -158],
+};
+
+const degToRad = (d) => (d * Math.PI) / 180;
+const nearestAngle = (cur, target) => cur + (((target - cur) % 360 + 540) % 360 - 180);
+
+const getFaceCameraZ = (face, rx, ry) => {
+  const cx = Math.cos(degToRad(rx));
+  const sx = Math.sin(degToRad(rx));
+  const cy = Math.cos(degToRad(ry));
+  const sy = Math.sin(degToRad(ry));
+  if (face === "front") return cx * cy;
+  if (face === "back") return -cx * cy;
+  if (face === "right") return -cx * sy;
+  if (face === "left") return cx * sy;
+  if (face === "up") return -sx;
+  if (face === "down") return sx;
+  return 1;
+};
+
+const getTargetRotationForFace = (face, cur) => {
+  if (face === "up") return { x: nearestAngle(cur.x, -65), y: cur.y };
+  if (face === "down") return { x: nearestAngle(cur.x, 65), y: cur.y };
+  const candidates = TARGET_Y[face];
+  let bestY = nearestAngle(cur.y, candidates[0]);
+  for (const c of candidates) {
+    const ny = nearestAngle(cur.y, c);
+    if (Math.abs(ny - cur.y) < Math.abs(bestY - cur.y)) bestY = ny;
+  }
+  return { x: nearestAngle(cur.x, -22), y: bestY };
+};
+
+const Cube = forwardRef(function Cube({
   top,
   bottom,
   left,
@@ -17,13 +68,47 @@ export default function Cube({
   moveFunctions,
   nextStep,
   activeTurn,
-  onTurnComplete
-}) {
+  onTurnComplete,
+  speed = 2,
+  isIntroDropping = false,
+  introDurationMs = 4800,
+  onIntroDropEnd
+}, ref) {
   const containerRef = useRef(null);
   const dragging = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
 
   const [rotation, setRotation] = useState({ x: -30, y: -30 });
+  const [smoothRotate, setSmoothRotate] = useState(false);
+  const rotationRef = useRef(rotation);
+
+  const applyRotation = (next, smooth) => {
+    rotationRef.current = next;
+    setSmoothRotate(smooth);
+    setRotation(next);
+  };
+
+  useImperativeHandle(ref, () => ({
+    focusMove(moveName) {
+      const cur = rotationRef.current;
+      const face = MOVE_FACE_MAP[moveName];
+      if (face) {
+        if (getFaceCameraZ(face, cur.x, cur.y) < 0.35) {
+          applyRotation(getTargetRotationForFace(face, cur), true);
+        }
+        return;
+      }
+      // Middle slice: tilt only if edge-on to camera (e.g. looking straight at top/bottom for E)
+      const sliceAxis = SLICE_AXIS_MAP[moveName];
+      if (sliceAxis === "Y" && Math.abs(Math.cos(degToRad(cur.x))) < 0.45) {
+        applyRotation({ x: nearestAngle(cur.x, -25), y: cur.y }, true);
+      } else if (sliceAxis === "X" && Math.abs(getFaceCameraZ("right", cur.x, cur.y)) > 0.9) {
+        applyRotation({ x: nearestAngle(cur.x, -22), y: nearestAngle(cur.y, cur.y >= 0 ? 45 : -45) }, true);
+      } else if (sliceAxis === "Z" && Math.abs(getFaceCameraZ("front", cur.x, cur.y)) > 0.9) {
+        applyRotation({ x: nearestAngle(cur.x, -22), y: nearestAngle(cur.y, cur.y >= 0 ? 45 : -45) }, true);
+      }
+    },
+  }));
 
   // letter → color
   const colorMap = {
@@ -46,6 +131,7 @@ export default function Cube({
 
   const onPointerDown = (e) => {
     dragging.current = true;
+    setSmoothRotate(false);
     lastPos.current = { x: e.clientX, y: e.clientY };
   };
 
@@ -56,10 +142,12 @@ export default function Cube({
     const dy = e.clientY - lastPos.current.y;
     lastPos.current = { x: e.clientX, y: e.clientY };
 
-    setRotation(prev => ({
-      x: prev.x - dy * 0.3,
-      y: prev.y + dx * 0.3,
-    }));
+    const next = {
+      x: rotationRef.current.x - dy * 0.3,
+      y: rotationRef.current.y + dx * 0.3,
+    };
+    rotationRef.current = next;
+    setRotation(next);
   };
 
   const onPointerUp = () => {
@@ -111,32 +199,32 @@ export default function Cube({
     return maps[faceName][i] || [];
   };
 
-  const posStyles = {
-    left: { top: '50%', left: 'calc(16 * var(--cu))', '--base-transform': 'translate(-50%, -50%)' },
-    right: { top: '50%', left: 'calc(100% - 16 * var(--cu))', '--base-transform': 'translate(-50%, -50%)' },
-    top: { top: 'calc(16 * var(--cu))', left: '50%', '--base-transform': 'translate(-50%, -50%)' },
-    bottom: { top: 'calc(100% - 16 * var(--cu))', left: '50%', '--base-transform': 'translate(-50%, -50%)' },
-    center: { top: '50%', left: '50%', '--base-transform': 'translate(-50%, -50%)' }
+  const getCornerMiterClass = (i, pos) => {
+    if (i === 0) return `cubie-btn--corner-tl-${pos}`;
+    if (i === 2) return `cubie-btn--corner-tr-${pos}`;
+    if (i === 6) return `cubie-btn--corner-bl-${pos}`;
+    if (i === 8) return `cubie-btn--corner-br-${pos}`;
+    return "";
   };
 
   const renderFace = (faceName) => {
     const hiddenSet = activeTurn?.mask?.[faceName];
     return faces[faceName].map((cell, i) => {
       const isHidden = hiddenSet ? hiddenSet.includes(i) : false;
-      const btns = !isHidden && moveFunctions ? getButtonConfig(faceName, i) : [];
+      const btns = moveFunctions ? getButtonConfig(faceName, i) : [];
       return (
         <div
           key={i}
           className={`cubie ${isHidden ? "cubie--hidden" : ""}`}
-          style={{ background: colorMap[cell], position: 'relative' }}
+          style={{ background: isHidden ? "transparent" : colorMap[cell], position: 'relative' }}
         >
           {btns.map((btn, idx) => {
             const isNext = nextStep?.button === btn.a;
+            const miterClass = getCornerMiterClass(i, btn.pos);
             return (
               <button
                 key={idx}
-                className={`cubie-btn ${isNext ? "cubie-btn--next" : ""}`}
-                style={posStyles[btn.pos]}
+                className={`cubie-btn cubie-btn--${btn.pos} ${miterClass} ${isNext ? "cubie-btn--next" : ""}`}
                 title={isNext ? `Next step: ${nextStep.notation}` : undefined}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
@@ -180,17 +268,29 @@ export default function Cube({
   };
 
   return (
-    <div className="cube-page">
+    <div
+      className="cube-page"
+      style={{
+        "--slice-ms": `${Math.round(900 / speed)}ms`,
+        "--rotate-ms": `${Math.round(960 / speed)}ms`,
+        "--intro-ms": `${introDurationMs}ms`,
+      }}
+    >
       <div
         ref={containerRef}
-        className="cube-viewport"
+        className={`cube-viewport ${isIntroDropping ? "cube-viewport--intro" : ""}`}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget && isIntroDropping) {
+            onIntroDropEnd?.();
+          }
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
       >
         <div
-          className="cube-scene"
+          className={`cube-scene ${smoothRotate ? "cube-scene--smooth" : ""}`}
           style={{
             transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`
           }}
@@ -239,14 +339,19 @@ export default function Cube({
         </div>
       </div>
 
-      <div className="navigation-panel">
-        <button className="nav-btn" onClick={() => setRotation({ x: 0, y: 0 })}>Front</button>
-        <button className="nav-btn" onClick={() => setRotation({ x: 0, y: 180 })}>Back</button>
-        <button className="nav-btn" onClick={() => setRotation({ x: 0, y: -90 })}>Right</button>
-        <button className="nav-btn" onClick={() => setRotation({ x: 0, y: 90 })}>Left</button>
-        <button className="nav-btn" onClick={() => setRotation({ x: -90, y: 0 })}>Top</button>
-        <button className="nav-btn" onClick={() => setRotation({ x: 90, y: 0 })}>Bottom</button>
+      <div
+        className="navigation-panel"
+        style={{ opacity: isIntroDropping ? 0.3 : 1, transition: "opacity 500ms ease" }}
+      >
+        <button className="nav-btn" onClick={() => applyRotation({ x: 0, y: nearestAngle(rotationRef.current.y, 0) }, true)}>Front</button>
+        <button className="nav-btn" onClick={() => applyRotation({ x: 0, y: nearestAngle(rotationRef.current.y, 180) }, true)}>Back</button>
+        <button className="nav-btn" onClick={() => applyRotation({ x: 0, y: nearestAngle(rotationRef.current.y, -90) }, true)}>Right</button>
+        <button className="nav-btn" onClick={() => applyRotation({ x: 0, y: nearestAngle(rotationRef.current.y, 90) }, true)}>Left</button>
+        <button className="nav-btn" onClick={() => applyRotation({ x: nearestAngle(rotationRef.current.x, -90), y: nearestAngle(rotationRef.current.y, 0) }, true)}>Top</button>
+        <button className="nav-btn" onClick={() => applyRotation({ x: nearestAngle(rotationRef.current.x, 90), y: nearestAngle(rotationRef.current.y, 0) }, true)}>Bottom</button>
       </div>
     </div>
   );
-}
+});
+
+export default Cube;

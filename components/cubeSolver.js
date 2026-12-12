@@ -102,6 +102,8 @@ export function solveCubeShortest(cube) {
   return cube.solve();
 }
 
+let stepSeq = 0;
+
 export function solveCubeState({ top, left, right, bottom, front, back }) {
   const colorMap = {
     [top[4]]: 'U',
@@ -123,7 +125,7 @@ export function solveCubeState({ top, left, right, bottom, front, back }) {
   const cube = Cube.fromString(cubeString);
 
   if (cube.isSolved()) {
-    return [{ notation: "✓", button: "solved", label: "Solved", isDouble: false }];
+    return [{ id: `solved-${++stepSeq}`, notation: "✓", button: "solved", label: "Solved", isDouble: false }];
   }
 
   const rawSolution = solveCubeShortest(cube);
@@ -131,6 +133,7 @@ export function solveCubeState({ top, left, right, bottom, front, back }) {
     const isDouble = move.endsWith("2");
     const baseMove = isDouble ? move.slice(0, -1) : move;
     return {
+      id: `${++stepSeq}-${move}`,
       notation: move,
       button: `a${BUTTON_MAP[baseMove]}`,
       label: `a${BUTTON_MAP[baseMove]}${isDouble ? ' x2' : ''}`,
